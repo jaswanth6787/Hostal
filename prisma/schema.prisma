@@ -1,0 +1,193 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  CUSTOMER
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CONFIRMED
+  CANCELLED
+  CHECKED_OUT
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+  CASH_REQUESTED
+}
+
+enum ComplaintStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum RoomType {
+  AC
+  NON_AC
+}
+
+model User {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  name          String?
+  email         String?   @unique
+  password      String?
+  image         String?
+  role          Role      @default(CUSTOMER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  profile       Profile?
+  bookings      Booking[]
+  complaints    Complaint[]
+  auditLogs     AuditLog[] @relation("UserActions")
+}
+
+model Profile {
+  id                  String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId              String    @unique @db.ObjectId
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName            String
+  dob                 DateTime
+  gender              String
+  mobileNumber        String
+  alternateNumber     String?
+  permanentAddress    String
+  idType              String
+  idNumber            String
+  emergencyContactName String
+  emergencyContactNumber String
+  occupation          String
+  collegeOrCompany    String
+  roleOrCourse        String
+  workAddress         String
+}
+
+model Floor {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  number      Int      @unique // 0 for pent house, 1-5 for floors
+  name        String   // Floor 1, Floor 2, Penthouse
+  rooms       Room[]
+}
+
+model Room {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  number      String   @unique // e.g., 101, 102
+  floorId     String   @db.ObjectId
+  floor       Floor    @relation(fields: [floorId], references: [id])
+  type        RoomType @default(NON_AC)
+  sharing     Int      // 2, 3, 4, 5
+  pricePerBed Float
+  beds        Bed[]
+}
+
+model Bed {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  number      String   // Room-Bed number, e.g., 101-A
+  roomId      String   @db.ObjectId
+  room        Room     @relation(fields: [roomId], references: [id])
+  isOccupied  Boolean  @default(false)
+  bookings    Booking[] @relation("ActiveBed")
+}
+
+model Booking {
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String         @db.ObjectId
+  user            User           @relation(fields: [userId], references: [id])
+  bedId           String?        @db.ObjectId
+  bed             Bed?           @relation("ActiveBed", fields: [bedId], references: [id])
+  status          BookingStatus  @default(PENDING)
+  rentAmount      Float
+  checkInDate     DateTime       @default(now())
+  checkOutDate    DateTime?
+  payments        Payment[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([userId])
+  @@index([bedId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Payment {
+  id                String        @id @default(auto()) @map("_id") @db.ObjectId
+  bookingId         String        @db.ObjectId
+  booking           Booking       @relation(fields: [bookingId], references: [id])
+  amount            Float
+  status            PaymentStatus @default(PENDING)
+  method            String        // PHONEPE, PAYU, RAZORPAY, CASH
+  transactionId     String?       @unique
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  razorpaySignature String?
+  receiptUrl        String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([bookingId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Complaint {
+  id          String          @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String          @db.ObjectId
+  user        User            @relation(fields: [userId], references: [id])
+  category    String          // Maintenance, Cleaning, Noise, etc.
+  title       String
+  description String
+  status      ComplaintStatus @default(PENDING)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Notice {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  title     String
+  content   String
+  type      String   @default("INFO") // INFO, ALERT
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  action      String   // e.g., "BOOKING_APPROVED", "PAYMENT_RECEIVED", "COMPLAINT_RESOLVED"
+  details     String   // JSON string or descriptive text
+  entityType  String   // "BOOKING", "PAYMENT", "COMPLAINT", "NOTICE", "USER"
+  entityId    String?  @db.ObjectId
+  userId      String?  @db.ObjectId // Who performed the action
+  user        User?    @relation("UserActions", fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}

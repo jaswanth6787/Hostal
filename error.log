@@ -1,0 +1,18 @@
+Error adding floor: PrismaClientKnownRequestError: 
+Invalid `prisma.floor.create()` invocation in
+C:\Users\duddu\Desktop\Sample\Pg_1\palani-grand\prisma\add-floor.js:15:42
+
+  12 
+  13 async function main() {
+  14     try {
+ΓåÆ 15         const floor = await prisma.floor.create(
+Prisma needs to perform transactions, which requires your MongoDB server to be run as a replica set. https://pris.ly/d/mongodb-replica-set
+    at $n.handleRequestError (C:\Users\duddu\Desktop\Sample\Pg_1\palani-grand\node_modules\@prisma\client\runtime\library.js:121:7315)
+    at $n.handleAndLogRequestError (C:\Users\duddu\Desktop\Sample\Pg_1\palani-grand\node_modules\@prisma\client\runtime\library.js:121:6623)
+    at $n.request (C:\Users\duddu\Desktop\Sample\Pg_1\palani-grand\node_modules\@prisma\client\runtime\library.js:121:6307)
+    at async l (C:\Users\duddu\Desktop\Sample\Pg_1\palani-grand\node_modules\@prisma\client\runtime\library.js:130:9633)
+    at async main (C:\Users\duddu\Desktop\Sample\Pg_1\palani-grand\prisma\add-floor.js:15:23) {
+  code: 'P2031',
+  clientVersion: '5.22.0',
+  meta: { modelName: 'Floor' }
+}
